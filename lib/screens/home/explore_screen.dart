@@ -47,11 +47,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final query = _query.toLowerCase();
     final items = destinationsData.where((destination) {
       final matchesCategory =
           _selectedCategory == 'All' ||
           destination.category == _selectedCategory;
-      final query = _query.toLowerCase();
       final matchesQuery =
           query.isEmpty ||
           destination.name.toLowerCase().contains(query) ||

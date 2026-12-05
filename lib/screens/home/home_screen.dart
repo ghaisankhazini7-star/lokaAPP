@@ -42,9 +42,9 @@ class _HomeScreenState extends State<HomeScreen> {
   final PageController _allDestinationsController = PageController(
     viewportFraction: 0.82,
   );
+  final ValueNotifier<int> _currentPage = ValueNotifier<int>(0);
+  final ValueNotifier<int> _allDestinationsPage = ValueNotifier<int>(0);
   String _selectedCategory = 'All';
-  int _currentPage = 0;
-  int _allDestinationsPage = 0;
 
   @override
   void initState() {
@@ -67,6 +67,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _pageController.dispose();
     _allDestinationsController.dispose();
+    _currentPage.dispose();
+    _allDestinationsPage.dispose();
     super.dispose();
   }
 
@@ -77,9 +79,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     setState(() {
       _selectedCategory = category;
-      _currentPage = 0;
-      _allDestinationsPage = 0;
     });
+    _currentPage.value = 0;
+    _allDestinationsPage.value = 0;
     if (_pageController.hasClients) {
       _pageController.animateToPage(
         0,
@@ -377,15 +379,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   parent: PageScrollPhysics(),
                 ),
                 itemCount: items.length,
-                onPageChanged: (index) => setState(() => _currentPage = index),
+                onPageChanged: (index) => _currentPage.value = index,
                 itemBuilder: (context, index) {
                   final destination = items[index];
-                  final isActive = index == _currentPage;
                   final heroTag = 'destination-${destination.name}-featured';
-                  return AnimatedScale(
-                    scale: (isActive || reduceMotion) ? 1.0 : 0.91,
-                    duration: scaleDuration,
-                    curve: Curves.easeOut,
+                  return ValueListenableBuilder<int>(
+                    valueListenable: _currentPage,
+                    builder: (context, currentPage, child) => AnimatedScale(
+                      scale: (index == currentPage || reduceMotion)
+                          ? 1.0
+                          : 0.91,
+                      duration: scaleDuration,
+                      curve: Curves.easeOut,
+                      child: child,
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: RepaintBoundary(
@@ -409,24 +416,27 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             if (items.length > 1) ...[
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    AnimatedContainer(
-                      duration: AppTheme.motionDuration(context),
-                      curve: AppTheme.easeCurve,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: i == _currentPage ? 18 : 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: i == _currentPage
-                            ? AppColors.primary
-                            : AppColors.borderLight,
-                        borderRadius: BorderRadius.circular(3),
+              ValueListenableBuilder<int>(
+                valueListenable: _currentPage,
+                builder: (context, currentPage, _) => Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      AnimatedContainer(
+                        duration: AppTheme.motionDuration(context),
+                        curve: AppTheme.easeCurve,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: i == currentPage ? 18 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: i == currentPage
+                              ? AppColors.primary
+                              : AppColors.borderLight,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ],
             const SizedBox(height: 24),
@@ -482,19 +492,22 @@ class _HomeScreenState extends State<HomeScreen> {
                   parent: PageScrollPhysics(),
                 ),
                 itemCount: items.length,
-                onPageChanged: (index) {
-                  setState(() => _allDestinationsPage = index);
-                },
+                onPageChanged: (index) => _allDestinationsPage.value = index,
                 itemBuilder: (context, index) {
                   final destination = items[index];
-                  final isActive = index == _allDestinationsPage;
                   final heroTag = 'destination-${destination.name}-all';
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: AnimatedScale(
-                      scale: (isActive || reduceMotion) ? 1.0 : 0.95,
+                  return ValueListenableBuilder<int>(
+                    valueListenable: _allDestinationsPage,
+                    builder: (context, currentPage, child) => AnimatedScale(
+                      scale: (index == currentPage || reduceMotion)
+                          ? 1.0
+                          : 0.95,
                       duration: scaleDuration,
                       curve: Curves.easeOut,
+                      child: child,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: RepaintBoundary(
                         child: PressScale(
                           child: DestinationCard(
